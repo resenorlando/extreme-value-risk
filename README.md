@@ -1,14 +1,18 @@
-# Fat tails and extreme risk in global equity indices
+# Extreme value risk in global equity indices
 
-An Extreme Value Theory engine for tail estimation and out-of-sample VaR/ES backtesting.
+[![Estimator validation](https://github.com/resenorlando/extreme-value-risk/actions/workflows/validate.yml/badge.svg)](https://github.com/resenorlando/extreme-value-risk/actions/workflows/validate.yml)
 
-The short version: equity index daily losses follow a power law tail (tail index around 3), so a
-Gaussian model badly understates the size of a 1-in-1,000-day loss (by roughly 2x in this
-sample). Getting the tail shape right is not enough on its own. Out of sample, a static tail
-model still bunches its exceptions together in crises. The only model whose 99% coverage is not
-rejected across all five indices is a conditional EVT model that combines a volatility filter
-with a fat-tailed model of the extremes. In other words, tail risk is about fat tails and
-changing volatility together, not either one alone.
+An Extreme Value Theory study of daily equity index losses, with full-sample VaR and
+expected shortfall estimates and an out-of-sample 99% VaR backtest.
+
+For the S&P 500, the estimated 99.9% daily loss is **7.63% under EVT** and **3.78%
+under a Gaussian model**. Conditional EVT was the only model whose 99% VaR coverage
+test failed to reject it across all five indices. Its exceptions still clustered on
+four of the five indices.
+
+![S&P 500 returns and one-day VaR forecasts in the out-of-sample backtest](figures/var_backtest_SP500.png)
+
+[Full results](results/results.md) · [Machine-readable results](results/results.json) · [Reproduce the study](#reproduce-the-study)
 
 ## Questions
 
@@ -22,8 +26,9 @@ changing volatility together, not either one alone.
 ## Data
 
 Yahoo Finance daily adjusted closes (archived in `data/`, pulled with `src/fetch_data.py`).
-Universe fixed in advance: S&P 500, Nasdaq Composite, Russell 2000, FTSE 100, Nikkei 225. About
-5,030 daily log returns each, roughly 20 years to September 2026.
+The study covers the S&P 500, Nasdaq Composite, Russell 2000, FTSE 100 and Nikkei 225.
+The archived sample spans September 2006 to September 2026, with about 5,000 daily
+log returns per index.
 
 These are non-tradable indices, not execution vehicles; a real book would use the ETF (SPY, say)
 and pay spread and financing. Adjusted closes are a total-return proxy. There is no intraday or
@@ -74,11 +79,11 @@ One-day 99% VaR, about 4,000 out-of-sample days, S&P 500 (target exception rate 
 
 | Model | Exc. rate | Kupiec p | Christoffersen p | verdict |
 |---|---|---|---|---|
-| Gaussian (static) | 1.14% | 0.38 | <0.001 | rejected |
-| Historical (static) | 0.40% | <0.001 | <0.001 | rejected |
-| EVT (static) | 0.40% | <0.001 | <0.001 | rejected |
-| Conditional Gaussian (RiskMetrics) | 2.26% | <0.001 | 0.07 | rejected |
-| Conditional EVT (McNeil-Frey style) | 1.07% | 0.67 | <0.001 | not rejected on coverage |
+| Gaussian (static) | 1.14% | 0.378 | <0.001 | rejected |
+| Historical (static) | 0.40% | <0.001 | 0.001 | rejected |
+| EVT (static) | 0.40% | <0.001 | 0.001 | rejected |
+| Conditional Gaussian (RiskMetrics) | 2.26% | <0.001 | 0.074 | rejected |
+| Conditional EVT (McNeil-Frey style) | 1.07% | 0.674 | <0.001 | rejected on independence |
 
 You need both ingredients. Static EVT gets the shape right but, being unconditional, mistimes
 risk and bunches its breaches in crises. Conditional Gaussian scales with volatility but its
@@ -99,13 +104,20 @@ coverage but not the clustering, which points to a faster GARCH filter next.
  differently, and because unconditional estimates are inflated by volatility clustering.
 - Non-tradable indices, no costs modelled. This measures risk; it is not a trading strategy.
 
-## Running it
+## Reproduce the study
+
+From the repository root, install the dependencies and run the existing estimator
+checks before rebuilding the study. Python 3.12 is used in CI.
+
 ```bash
-pip install numpy pandas scipy matplotlib
-python src/fetch_data.py # pull about 20y of daily data into data/
-python src/tests_evt.py # check the estimators on synthetic data
-python src/run_study.py # full study into results/ and figures/
+python -m pip install -r requirements.txt
+python src/tests_evt.py
+python src/run_study.py
 ```
+
+The study uses the tracked [price snapshot](data/) and writes to [results/](results/)
+and [figures/](figures/). Run `python src/fetch_data.py` only when deliberately
+refreshing the sample from Yahoo Finance.
 
 ## References
 Hill (1975); Pickands (1975); Kupiec (1995); Christoffersen (1998); McNeil and Frey (2000);
