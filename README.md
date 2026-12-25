@@ -123,3 +123,8 @@ refreshing the sample from Yahoo Finance.
 Hill (1975); Pickands (1975); Kupiec (1995); Christoffersen (1998); McNeil and Frey (2000);
 McNeil, Frey and Embrechts, Quantitative Risk Management; Politis and Romano (1994);
 Gopikrishnan et al. (1999).
+
+## License
+
+The code is released under the [MIT License](LICENSE). The index prices in `data/` come
+from Yahoo Finance and are not covered by it.
